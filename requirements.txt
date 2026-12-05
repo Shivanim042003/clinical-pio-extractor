@@ -1,0 +1,5 @@
+# Core (data, metrics, reward, tests). Versions are the ones the tests were run with.
+numpy==2.5.3
+pytest==9.1.1
+# Training stack (Unsloth, TRL, vLLM, transformers) is intentionally NOT pinned yet:
+# pin exact versions after the Phase 1 GRPO smoke test on your Colab GPU.

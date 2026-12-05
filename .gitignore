@@ -1,0 +1,22 @@
+__pycache__/
+.pytest_cache/
+*.pyc
+# Dataset license is "unknown": never commit or republish the data.
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+results/*
+!results/.gitkeep
+models/
+
+# archives, weights, secrets, notebooks' scratch
+*.zip
+*.safetensors
+*.gguf
+*.bin
+adapters/
+outputs_*/
+.env
+*.key
+.ipynb_checkpoints/

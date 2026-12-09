@@ -109,3 +109,5 @@ Most of the improvement (about +0.32 partial F1 over the baselines) comes from S
 - [x] Phase 3: GRPO with a verifiable reward (tag `v0.3-grpo`)
 - [ ] Phase 4: merge, GGUF quantization, size/speed/F1 benchmark, API
 - [ ] Phase 5: demo and writeup
+
+Exploratory (post-hoc, not used for any decision): against the SFT adapter on test, the merged bf16 model keeps a small significant partial-F1 gain (+0.011, CI +0.001 to +0.021), while Q4_K_M's gain (+0.005, CI -0.007 to +0.016) is not distinguishable from zero. In practice the 1.92 GB model should be read as SFT-level quality at about a third of the bf16 size.

@@ -75,3 +75,37 @@ If SFT+GRPO does not beat SFT on **partial micro-F1** on the **expert test set**
 - A larger prompted model, if used, is for baseline rows only. Record its terms in `docs/LICENSES.md`.
 
 See `docs/DATA_NOTES.md` for measured properties of the data and `docs/LICENSES.md` for license notes.
+
+## Results
+
+Task: extract Population / Intervention / Outcome spans from clinical-trial abstracts as strict JSON (EBM-NLP, `starting_spans`). All systems use SmolLM3-3B, greedy decoding, and the same scorer. The test set is the 191 expert-annotated abstracts, scored once per final model and never tuned on.
+
+| System (expert test, n=191) | Partial F1 | Strict F1 | JSON valid |
+|---|---|---|---|
+| Zero-shot | 0.349 [0.327, 0.370] | 0.147 | 0.990 |
+| 2-shot | 0.403 [0.372, 0.432] | 0.205 | 0.712 |
+| QLoRA SFT, 3 epochs (3 seeds) | 0.668 +/- 0.003 | 0.451 | 0.995 |
+| SFT + GRPO (seed 42) | **0.687** [0.667, 0.708] | **0.474** | 0.995 |
+
+Brackets are 95% bootstrap CIs over abstracts. Partial = greedy one-to-one token-F1 >= 0.5 match; strict = normalized exact match; both are micro-F1 with set semantics.
+
+GRPO vs its starting SFT adapter (seed 42), paired bootstrap on test: partial F1 +0.0172 (95% CI +0.0068 to +0.0264), strict F1 +0.0234 (CI +0.0136 to +0.0327). On dev the gain was +0.0116 (CI +0.0059 to +0.0175). This met the pre-registered rule (paired CI excludes zero).
+
+Most of the improvement (about +0.32 partial F1 over the baselines) comes from SFT; GRPO adds roughly two points on top. Fine-tuning also fixes grounding (share of predicted spans found in the abstract): 0.746 zero-shot vs 0.997 after GRPO.
+
+### Caveats
+
+- GRPO result is one seed, and the run was resumed once from a checkpoint (steps 1-150, then 151-200; `src/` identical across both segments). The test set is small (191 abstracts), so the CIs are wide.
+- The 2-shot baseline loses much of its score to invalid JSON (55 of 191 outputs); invalid outputs score zero by design.
+- Zero-shot outputs were all wrapped in code fences; the parser accepts fences.
+- Training labels are crowd-sourced; test labels are expert-annotated.
+- Reward thresholds were untuned defaults, adjusted on dev only and frozen before test. All numbers and run details are in `docs/RUNLOG.md`.
+- Research demo, not a medical device or clinical decision tool. The EBM-NLP data has no stated license, so it is not included in this repo.
+
+## Progress
+
+- [x] Phase 0-1: data pipeline, metrics, reward, tests, baselines
+- [x] Phase 2: QLoRA SFT (1 vs 3 epochs, 3 seeds, expert-test evaluation)
+- [x] Phase 3: GRPO with a verifiable reward (tag `v0.3-grpo`)
+- [ ] Phase 4: merge, GGUF quantization, size/speed/F1 benchmark, API
+- [ ] Phase 5: demo and writeup

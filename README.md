@@ -106,6 +106,8 @@ Merging the adapter into the bf16 base cost a small but statistically significan
 
 Exploratory (post-hoc, not used for any decision): against the SFT adapter on test, the merged bf16 model keeps a small significant partial-F1 gain (+0.011, CI +0.001 to +0.021), while Q4_K_M's gain (+0.005, CI -0.007 to +0.016) is not distinguishable from zero. In practice the 1.92 GB model should be read as SFT-level quality at about a third of the bf16 size.
 
+CPU (laptop, no GPU): llama.cpp b13120 CPU build on an Intel Core Ultra 9 288V (8 cores / 8 threads) with 32 GB RAM, Q4_K_M, 8 threads. `llama-bench` (3 repetitions): prompt processing 105.9 +/- 1.8 tokens/s (pp512), generation 23.0 +/- 2.1 tokens/s (tg128). Through the API on 20 dev abstracts (mean 244 words, one untimed warm-up, one request at a time): mean 13.8 s, median 11.4 s, p90 24.2 s per abstract (range 1.6 to 44.0 s); 19 of 20 outputs were valid. Small sample on a single machine, so indicative only.
+
 ### Serving (FastAPI + llama.cpp)
 
 `src/pio/api.py` wraps a local llama.cpp server running the GGUF model. `POST /extract` takes `{"text": "<abstract>"}` and returns the Population / Intervention / Outcome spans as strict JSON, a `valid` flag, any returned spans that are not verbatim in the input (`ungrounded`), and the raw model text when the output is invalid. `GET /health` reports whether the backend is up.

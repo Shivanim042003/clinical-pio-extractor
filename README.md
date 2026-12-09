@@ -78,6 +78,8 @@ See `docs/DATA_NOTES.md` for measured properties of the data and `docs/LICENSES.
 
 ## Results
 
+Summary and discussion: [docs/WRITEUP.md](docs/WRITEUP.md). Demo: `python scripts/demo.py` (see Serving below).
+
 Task: extract Population / Intervention / Outcome spans from clinical-trial abstracts as strict JSON (EBM-NLP, `starting_spans`). All systems use SmolLM3-3B, greedy decoding, and the same scorer. The test set is the 191 expert-annotated abstracts, scored once per final model and never tuned on.
 
 | System (expert test, n=191) | Partial F1 | Strict F1 | JSON valid |
@@ -135,6 +137,6 @@ Checks run: the server's chat template renders exactly the same prompt text as t
 - [x] Phase 0-1: data pipeline, metrics, reward, tests, baselines
 - [x] Phase 2: QLoRA SFT (1 vs 3 epochs, 3 seeds, expert-test evaluation)
 - [x] Phase 3: GRPO with a verifiable reward (tag `v0.3-grpo`)
-- [x] Phase 4: merge, GGUF quantization (Q8_0, Q4_K_M), F1/size/GPU-speed benchmark, FastAPI endpoint (tags `v0.4-quantized`, `v0.5-api`; CPU speed not measured)
-- [ ] Phase 5: demo and writeup
+- [x] Phase 4: merge, GGUF quantization (Q8_0, Q4_K_M), F1/size/GPU-speed benchmark, FastAPI endpoint (tags `v0.4-quantized`, `v0.5-api`; CPU speed measured on a laptop, see Serving)
+- [x] Phase 5: demo (`scripts/demo.py`) and writeup (`docs/WRITEUP.md`)
 

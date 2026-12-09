@@ -106,6 +106,19 @@ Merging the adapter into the bf16 base cost a small but statistically significan
 
 Exploratory (post-hoc, not used for any decision): against the SFT adapter on test, the merged bf16 model keeps a small significant partial-F1 gain (+0.011, CI +0.001 to +0.021), while Q4_K_M's gain (+0.005, CI -0.007 to +0.016) is not distinguishable from zero. In practice the 1.92 GB model should be read as SFT-level quality at about a third of the bf16 size.
 
+### Serving (FastAPI + llama.cpp)
+
+`src/pio/api.py` wraps a local llama.cpp server running the GGUF model. `POST /extract` takes `{"text": "<abstract>"}` and returns the Population / Intervention / Outcome spans as strict JSON, a `valid` flag, any returned spans that are not verbatim in the input (`ungrounded`), and the raw model text when the output is invalid. `GET /health` reports whether the backend is up.
+
+```
+llama-server -m grpo_s42-Q4_K_M.gguf --port 8765
+set PYTHONPATH=src
+set PIO_LLAMA_URL=http://127.0.0.1:8765
+uvicorn pio.api:app --port 8000
+```
+
+Checks run: the server's chat template renders exactly the same prompt text as the Hugging Face tokenizer on all 463 dev abstracts (0 mismatches). Through the API, Q4_K_M scored dev partial F1 0.658 vs 0.660 in the batch evaluation (paired difference -0.002, 95% CI -0.006 to +0.002), mean latency about 0.9 s per abstract on an A100. The GGUF weights are not distributed in this repo. Exact merge, conversion and server settings are in `docs/PHASE4_REPRODUCE.md`. Research demo, not a medical device.
+
 ### Caveats
 
 - GRPO result is one seed, and the run was resumed once from a checkpoint (steps 1-150, then 151-200; `src/` identical across both segments). The test set is small (191 abstracts), so the CIs are wide.
@@ -120,6 +133,6 @@ Exploratory (post-hoc, not used for any decision): against the SFT adapter on te
 - [x] Phase 0-1: data pipeline, metrics, reward, tests, baselines
 - [x] Phase 2: QLoRA SFT (1 vs 3 epochs, 3 seeds, expert-test evaluation)
 - [x] Phase 3: GRPO with a verifiable reward (tag `v0.3-grpo`)
-- [ ] Phase 4: merge, GGUF quantization, size/speed/F1 benchmark, API
+- [x] Phase 4: merge, GGUF quantization (Q8_0, Q4_K_M), F1/size/GPU-speed benchmark, FastAPI endpoint (tags `v0.4-quantized`, `v0.5-api`; CPU speed not measured)
 - [ ] Phase 5: demo and writeup
 

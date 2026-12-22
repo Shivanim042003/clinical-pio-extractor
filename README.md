@@ -6,7 +6,7 @@ A small, cheap biomedical extractor: a quantized 3B model that pulls **Populatio
 
 ## Status
 
-Phase 0 and Phase 1 are done (see `docs/RUNLOG.md` for every run). SFT, GRPO, quantization and serving are not started.
+All phases (0 to 5) are done; see `docs/RUNLOG.md` for every run and the Progress list below.
 
 | Done | Not done |
 |---|---|
@@ -88,10 +88,13 @@ Task: extract Population / Intervention / Outcome spans from clinical-trial abst
 | 2-shot | 0.403 [0.372, 0.432] | 0.205 | 0.712 |
 | QLoRA SFT, 3 epochs (3 seeds) | 0.668 +/- 0.003 | 0.451 | 0.995 |
 | SFT + GRPO (seed 42) | **0.687** [0.667, 0.708] | **0.474** | 0.995 |
+| SFT + GRPO (seed 43) | 0.693 [0.675, 0.711] | 0.473 | 1.000 |
+| SFT + GRPO (seed 44) | 0.679 [0.660, 0.699] | 0.461 | 1.000 |
+| SFT + GRPO, mean of 3 seeds | 0.686 | 0.469 | 0.998 |
 
 Brackets are 95% bootstrap CIs over abstracts. Partial = greedy one-to-one token-F1 >= 0.5 match; strict = normalized exact match; both are micro-F1 with set semantics.
 
-GRPO vs its starting SFT adapter (seed 42), paired bootstrap on test: partial F1 +0.0172 (95% CI +0.0068 to +0.0264), strict F1 +0.0234 (CI +0.0136 to +0.0327). On dev the gain was +0.0116 (CI +0.0059 to +0.0175). This met the pre-registered rule (paired CI excludes zero).
+GRPO vs its own starting SFT adapter, paired bootstrap on test (95% CI). Partial F1: +0.0172 (+0.0068 to +0.0264) for seed 42, +0.0235 (+0.0138 to +0.0358) for seed 43, +0.0139 (+0.0051 to +0.0234) for seed 44; the mean gain is about +0.018. Strict F1: +0.0234 (+0.0136 to +0.0327), +0.0227 (+0.0114 to +0.0355) and +0.0092 (-0.0003 to +0.0195); the strict gain is significant for seeds 42 and 43 but not for seed 44. On dev the partial gain was +0.0116, +0.0165 and +0.0145, all with CIs excluding zero. The pre-registered rule (partial micro-F1, paired CI excludes zero on the expert test set) was met on all three seeds; seeds 43 and 44 were pre-registered in `docs/RUNLOG.md` before they were run.
 
 Most of the improvement (about +0.32 partial F1 over the baselines) comes from SFT; GRPO adds roughly two points on top. Fine-tuning also fixes grounding (share of predicted spans found in the abstract): 0.746 zero-shot vs 0.997 after GRPO.
 
@@ -125,7 +128,7 @@ Checks run: the server's chat template renders exactly the same prompt text as t
 
 ### Caveats
 
-- GRPO result is one seed, and the run was resumed once from a checkpoint (steps 1-150, then 151-200; `src/` identical across both segments). The test set is small (191 abstracts), so the CIs are wide.
+- GRPO was run with three seeds (42, 43, 44), each starting from its own SFT adapter. Seed 42 was resumed once from a checkpoint (steps 1-150, then 151-200; `src/` identical across both segments), and seed 44 was interrupted at step 155 and resumed once from checkpoint-150 on the same GPU type; seed 43 ran in one segment. The merged and GGUF models were built from the seed 42 adapter only. The test set is small (191 abstracts), so the CIs are wide, and the strict-F1 gain was not significant for seed 44.
 - The 2-shot baseline loses much of its score to invalid JSON (55 of 191 outputs); invalid outputs score zero by design.
 - Zero-shot outputs were all wrapped in code fences; the parser accepts fences.
 - Training labels are crowd-sourced; test labels are expert-annotated.
@@ -136,7 +139,7 @@ Checks run: the server's chat template renders exactly the same prompt text as t
 
 - [x] Phase 0-1: data pipeline, metrics, reward, tests, baselines
 - [x] Phase 2: QLoRA SFT (1 vs 3 epochs, 3 seeds, expert-test evaluation)
-- [x] Phase 3: GRPO with a verifiable reward (tag `v0.3-grpo`)
+- [x] Phase 3: GRPO with a verifiable reward (tag `v0.3-grpo`); seeds 43 and 44 added later (tag `v1.1`)
 - [x] Phase 4: merge, GGUF quantization (Q8_0, Q4_K_M), F1/size/GPU-speed benchmark, FastAPI endpoint (tags `v0.4-quantized`, `v0.5-api`; CPU speed measured on a laptop, see Serving)
 - [x] Phase 5: demo (`scripts/demo.py`) and writeup (`docs/WRITEUP.md`)
 
